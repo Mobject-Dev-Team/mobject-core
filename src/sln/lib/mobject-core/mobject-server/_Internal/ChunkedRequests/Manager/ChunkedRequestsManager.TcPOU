@@ -61,6 +61,8 @@ VAR
 	hasMoreChunksHeader : BOOL;
 	hasMoreChunks : BOOL;
 	requestId : T_MAXSTRING;
+	// key for this request in the session store, see below
+	storageId : T_MAXSTRING;
 	sessionId : T_MAXSTRING;
 	sessionData : I_SessionData;
 	chunkedRequestData : I_ChunkedRequestData;
@@ -123,7 +125,16 @@ END_IF
 
 // at this point we know we have all of the data required for handling a chunked request
 
-IF NOT sessionStorage.TryRetrieveSessionDataById(sessionId, requestId, sessionData) THEN
+// The session store is shared with pending and chunked responses, which are
+// filed under Response-Ids from the server's own counter ('1', '2', ...).
+// The client picks its Request-Id freely, so a bare Request-Id can equal a
+// Response-Id: the pending response for this request would then overwrite
+// the chunks (AddOrUpdate) and be disposed below as if it were them, and
+// the client's follow-up would fail with RESPONSE_NOT_FOUND. A prefix keeps
+// chunked requests in a key space of their own.
+storageId := CONCAT('req:', requestId);
+
+IF NOT sessionStorage.TryRetrieveSessionDataById(sessionId, storageId, sessionData) THEN
 
 	// Nothing stored for a chunk which is not the first means the earlier chunks
 	// have gone - the session holding them expired or was replaced part way
@@ -138,7 +149,7 @@ IF NOT sessionStorage.TryRetrieveSessionDataById(sessionId, requestId, sessionDa
 	END_IF
 
 	chunkedRequestData := CreateChunkedRequestData(maximumChunkSizeInBytes, DINT_TO_UDINT(chunkTotal));
-	sessionStorage.TryStoreSessionDataById(sessionId, requestId, chunkedRequestData);
+	sessionStorage.TryStoreSessionDataById(sessionId, storageId, chunkedRequestData);
 ELSIF NOT __QUERYINTERFACE(sessionData, chunkedRequestData) THEN
 	response.Error('SERVER_INTERNAL_ERROR','Server was unable to retreive previous session data as chunked request data');
 	TryHandleIncomingRequest := TRUE;
@@ -147,7 +158,7 @@ END_IF
 
 IF NOT chunkedRequestData.TryAddChunkedPayload(request.PayloadAddress, request.PayloadSizeInBytes, chunkSequence) THEN
 	response.Error('SERVER_INTERNAL_ERROR','Unable to store request payload in chunk session storage');
-	sessionStorage.DisposeSessionDataById(sessionId, requestId);
+	sessionStorage.DisposeSessionDataById(sessionId, storageId);
 	TryHandleIncomingRequest := TRUE;
 	RETURN;
 END_IF
@@ -159,7 +170,7 @@ IF NOT chunkedRequestData.IsComplete THEN
 END_IF
 
 NextMidleware.Handle(chunkedRequest, Response);
-sessionStorage.DisposeSessionDataById(sessionId, requestId);
+sessionStorage.DisposeSessionDataById(sessionId, storageId);
 TryHandleIncomingRequest := TRUE;]]></ST>
       </Implementation>
     </Method>
