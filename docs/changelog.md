@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.10.3-beta
+
+- LinkedList, Dictionary and OrderedDictionary nodes hold a value of up to 16 bytes (an interface, a pointer, an LREAL) inside the node instead of in a separate __NEW buffer. Most collections hold interfaces, so most adds now cost one allocation instead of two, and most removes one __DELETE instead of two
+- DeserializerGarbageCollector: disposing all deserializers (on Reset or when a document is disposed) no longer searches the remaining stack for each one as it deregisters itself. With n deserializers registered that was n x n comparisons
+
 ## v0.10.2-beta
 
 - the RPC server checks for expired sessions once a second instead of on every PLC cycle. The check enumerated every session (several allocations per session) on each cycle, a steady load on a 1 ms task with nothing connected. A session can now outlive its max life by up to a second. The check also no longer allocates: sessions are kept in a list as well as the Dictionary and walked in place, rather than enumerating the Dictionary (which copied it on each check)
