@@ -10,8 +10,9 @@ VAR
 	sessionIdGenerator : I_SessionIdGenerator;
 	currentStorageId : UDINT;
 	sessionMaxLife : TIME;
-	// CyclicCall runs every PLC cycle, but sessions live for minutes: checking for expired ones
-	// once a second is enough, and saves enumerating every session on every cycle.
+	// CyclicCall runs every PLC cycle, but a session's max life is seconds (RpcServer's
+	// INACTIVE_SESSION_MAX_AGE, 10 s by default): checking for expired ones once a second is
+	// enough, and saves enumerating every session on every cycle.
 	lastExpiryCheck : SystemTimestamp;
 	expiredSessions : Stack; // kept, not a method local, so it is not built and torn down per check
 END_VAR
