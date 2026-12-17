@@ -10,6 +10,13 @@ VAR
 	sessionIdGenerator : I_SessionIdGenerator;
 	currentStorageId : UDINT;
 	sessionMaxLife : TIME;
+	// CyclicCall runs every PLC cycle, but sessions live for minutes: checking for expired ones
+	// once a second is enough, and saves enumerating every session on every cycle.
+	lastExpiryCheck : SystemTimestamp;
+	expiredSessions : Stack; // kept, not a method local, so it is not built and torn down per check
+END_VAR
+VAR CONSTANT
+	EXPIRY_CHECK_INTERVAL : TIME := T#1S;
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -25,7 +32,6 @@ END_VAR
 VAR
 	enumerator : I_ForwardEnumerator;
 	session : I_Session;
-	expiredSessions : Stack;
 END_VAR]]></Declaration>
       <Implementation>
         <ST><![CDATA[enumerator := activeSessions.GetEnumerator();
@@ -73,7 +79,12 @@ CreateSession := session.Id;]]></ST>
 VAR_INPUT
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[CheckForExpiredSessions();]]></ST>
+        <ST><![CDATA[IF NOT lastExpiryCheck.IsDurationElapsed(EXPIRY_CHECK_INTERVAL) THEN
+	RETURN;
+END_IF
+
+lastExpiryCheck.SetNow();
+CheckForExpiredSessions();]]></ST>
       </Implementation>
     </Method>
     <Method Name="DisposeAllSessions" Id="{4fb5f618-5c09-4476-95e3-facf2f8ddd17}">

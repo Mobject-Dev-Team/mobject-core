@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.10.2-beta
+
+- the RPC server checks for expired sessions once a second instead of on every PLC cycle. The check enumerated every session (several allocations per session) on each cycle, a steady load on a 1 ms task with nothing connected. A session can now outlive its max life by up to a second
+
 ## v0.10.1-beta
 
 - fixed a chunked request failing with RESPONSE_NOT_FOUND when the client's Request-Id equalled a Response-Id. Chunked requests shared the session store with pending and chunked responses, so the response could overwrite the request's chunks and then be disposed as if it were them. Chunked requests are now stored under 'req:' + Request-Id
