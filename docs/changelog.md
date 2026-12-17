@@ -6,6 +6,7 @@
 - DeserializerGarbageCollector: disposing all deserializers (on Reset or when a document is disposed) no longer searches the remaining stack for each one as it deregisters itself. With n deserializers registered that was n x n comparisons
 - enum datatypes share one list of names per enum type (by Identifier), filled by the first instance, normally a node prototype at start-up. Every instance used to add all its names to its own OrderedDictionary, so cloning a node with a 100-name enum parameter cost ~680 __NEWs. New EnumerationList / EnumerationListRegistry; IsEnumeratorValueEqual is no longer called
 - an enum value is serialized by looking its name up in place (new `OrderedDictionary.TryGetKeyOfValueAt`), instead of enumerating, which copied the whole list each time
+- new optional interface `I_DeserializerArrayElementReader` (`TryGetElementString`), implemented by JSON deserializer nodes: reads a string element of an array in place, without creating a deserializer for it. Query for it with __QUERYINTERFACE
 
 ## v0.10.2-beta
 
