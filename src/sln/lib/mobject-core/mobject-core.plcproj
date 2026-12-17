@@ -1928,6 +1928,9 @@
     <Compile Include="mobject-deserialization\Interfaces\I_Deserializer.TcIO">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="mobject-deserialization\Interfaces\I_DeserializerArrayElementReader.TcIO">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="mobject-deserialization\Interfaces\I_DeserializerArrayForwardEnumerator.TcIO">
       <SubType>Code</SubType>
     </Compile>
