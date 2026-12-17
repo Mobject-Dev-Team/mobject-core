@@ -12,8 +12,8 @@ END_VAR
     <Implementation>
       <ST><![CDATA[]]></ST>
     </Implementation>
-    <Method Name="Add" Id="{20e0678f-4c9d-4438-b9c5-a1babdb700de}">
-      <Declaration><![CDATA[METHOD PUBLIC Add
+    <Method Name="AddName" Id="{20e0678f-4c9d-4438-b9c5-a1babdb700de}">
+      <Declaration><![CDATA[METHOD PUBLIC AddName
 VAR_INPUT
 	Name : T_MAXSTRING;
 	Value : ANY;

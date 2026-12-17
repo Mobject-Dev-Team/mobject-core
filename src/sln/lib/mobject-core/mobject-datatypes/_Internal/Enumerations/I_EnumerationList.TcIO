@@ -3,8 +3,8 @@
   <Itf Name="I_EnumerationList" Id="{d3e5d35e-499e-42fb-a728-f80cf623a91d}">
     <Declaration><![CDATA[// The names and values of one enum type, shared by every instance of its datatype.
 INTERFACE I_EnumerationList EXTENDS I_Disposable]]></Declaration>
-    <Method Name="Add" Id="{1f8fec81-414a-47cc-aa25-d16864fdd0bf}">
-      <Declaration><![CDATA[METHOD PUBLIC Add
+    <Method Name="AddName" Id="{1f8fec81-414a-47cc-aa25-d16864fdd0bf}">
+      <Declaration><![CDATA[METHOD PUBLIC AddName
 VAR_INPUT
 	Name : T_MAXSTRING;
 	Value : ANY;

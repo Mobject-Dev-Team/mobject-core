@@ -50,7 +50,7 @@ IF NOT fillingEnumerations OR enumerations = 0 THEN
 	RETURN;
 END_IF
 
-enumerations.Add(Enumeration, Value);]]></ST>
+enumerations.AddName(Enumeration, Value);]]></ST>
       </Implementation>
     </Method>
     <Property Name="BaseDatatype" Id="{e1b1583d-4cac-0913-138e-f00b2fa46383}">
