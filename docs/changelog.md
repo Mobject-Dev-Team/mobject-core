@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.10.1-beta
+
+- fixed a chunked request failing with RESPONSE_NOT_FOUND when the client's Request-Id equalled a Response-Id. Chunked requests shared the session store with pending and chunked responses, so the response could overwrite the request's chunks and then be disposed as if it were them. Chunked requests are now stored under 'req:' + Request-Id
+
 ## v0.10.0-beta
 
 - added a deadline for asynchronous handlers, configurable through ServerConfiguration.PENDING_RESPONSE_MAX_AGE (default 60s, T#0S disables). A handler which never completes now fails its response with HANDLER_TIMEOUT instead of leaving the client polling forever
