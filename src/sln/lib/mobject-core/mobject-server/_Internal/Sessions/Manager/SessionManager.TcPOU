@@ -14,7 +14,10 @@ VAR
 	// INACTIVE_SESSION_MAX_AGE, 10 s by default): checking for expired ones once a second is
 	// enough, and saves enumerating every session on every cycle.
 	lastExpiryCheck : SystemTimestamp;
-	expiredSessions : Stack; // kept, not a method local, so it is not built and torn down per check
+	// The same sessions as activeSessions, in a list walked node by node: enumerating the
+	// Dictionary copies it into a new list each time, about 7 + 3 x sessions allocations.
+	// Kept in step by CreateSession, DisposeSession and DisposeAllSessions.
+	sessionList : LinkedList; // of I_Session
 END_VAR
 VAR CONSTANT
 	EXPIRY_CHECK_INTERVAL : TIME := T#1S;
@@ -31,24 +34,20 @@ END_VAR
 VAR_INPUT
 END_VAR
 VAR
-	enumerator : I_ForwardEnumerator;
+	position : I_LinkedListNode;
+	nextPosition : I_LinkedListNode;
 	session : I_Session;
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[enumerator := activeSessions.GetEnumerator();
+        <ST><![CDATA[position := sessionList.First;
 
-WHILE enumerator.MoveNext() DO
-	IF enumerator.TryGet(session) THEN
-		IF session.LastAccessedTimestamp.IsDurationElapsed(sessionMaxLife) THEN
-			expiredSessions.Push(session);
-		END_IF
+WHILE position <> 0 DO
+	// read before DisposeSession removes this session's node from the list
+	nextPosition := position.Next;
+	IF position.TryGet(session) AND_THEN session.LastAccessedTimestamp.IsDurationElapsed(sessionMaxLife) THEN
+		DisposeSession(session.Id);
 	END_IF
-END_WHILE
-
-enumerator.Dispose();
-
-WHILE expiredSessions.TryPop(session) DO
-	DisposeSession(session.Id);
+	position := nextPosition;
 END_WHILE]]></ST>
       </Implementation>
     </Method>
@@ -72,6 +71,7 @@ END_VAR]]></Declaration>
       <Implementation>
         <ST><![CDATA[session := CreateNewSession();
 activeSessions.AddOrUpdate(session.Id, session);
+sessionList.AddLast(session);
 CreateSession := session.Id;]]></ST>
       </Implementation>
     </Method>
@@ -93,19 +93,20 @@ CheckForExpiredSessions();]]></ST>
 VAR_INPUT
 END_VAR
 VAR
-	enumerator : I_ForwardEnumerator;
+	position : I_LinkedListNode;
 	session : I_Session;
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[enumerator := activeSessions.GetEnumerator();
+        <ST><![CDATA[position := sessionList.First;
 
-WHILE enumerator.MoveNext() DO
-	if enumerator.TryGet(session) then
+WHILE position <> 0 DO
+	IF position.TryGet(session) THEN
 		session.Dispose();
 	END_IF
+	position := position.Next;
 END_WHILE
 
-enumerator.Dispose();
+sessionList.Clear();
 activeSessions.Clear();]]></ST>
       </Implementation>
     </Method>
@@ -122,6 +123,7 @@ END_VAR]]></Declaration>
 	RETURN;
 END_IF
 
+sessionList.Remove(session);
 session.Dispose();
 activeSessions.Remove(Id);]]></ST>
       </Implementation>

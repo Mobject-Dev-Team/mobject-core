@@ -2,7 +2,7 @@
 
 ## v0.10.2-beta
 
-- the RPC server checks for expired sessions once a second instead of on every PLC cycle. The check enumerated every session (several allocations per session) on each cycle, a steady load on a 1 ms task with nothing connected. A session can now outlive its max life by up to a second
+- the RPC server checks for expired sessions once a second instead of on every PLC cycle. The check enumerated every session (several allocations per session) on each cycle, a steady load on a 1 ms task with nothing connected. A session can now outlive its max life by up to a second. The check also no longer allocates: sessions are kept in a list as well as the Dictionary and walked in place, rather than enumerating the Dictionary (which copied it on each check)
 
 ## v0.10.1-beta
 
