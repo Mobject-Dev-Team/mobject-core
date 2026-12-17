@@ -58,7 +58,12 @@ VAR
 	pCollectionChangedEvent : POINTER TO CollectionChangedEvent;
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[pCollectionChangedEvent := __NEW(CollectionChangedEvent(Target := THIS^));
+        <ST><![CDATA[// No handlers: skip building an event that no one would receive (each one is a __NEW).
+IF NOT eventEmitter.HasListeners THEN
+	RETURN;
+END_IF
+
+pCollectionChangedEvent := __NEW(CollectionChangedEvent(Target := THIS^));
 eventEmitter.Emit('OnChanged', pCollectionChangedEvent^);
 pCollectionChangedEvent^.Dispose();]]></ST>
       </Implementation>
@@ -69,7 +74,12 @@ VAR
 	pCollectionDisposedEvent : POINTER TO CollectionDisposedEvent;
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[pCollectionDisposedEvent := __NEW(CollectionDisposedEvent(Target := THIS^));
+        <ST><![CDATA[// No handlers: skip building an event that no one would receive (each one is a __NEW).
+IF NOT eventEmitter.HasListeners THEN
+	RETURN;
+END_IF
+
+pCollectionDisposedEvent := __NEW(CollectionDisposedEvent(Target := THIS^));
 eventEmitter.Emit('OnDisposed', pCollectionDisposedEvent^);
 pCollectionDisposedEvent^.Dispose();]]></ST>
       </Implementation>

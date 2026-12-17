@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.10.2-beta
+
+- the RPC server checks for expired sessions once a second instead of on every PLC cycle. The check enumerated every session (several allocations per session) on each cycle, a steady load on a 1 ms task with nothing connected. A session can now outlive its max life by up to a second. The check also no longer allocates: sessions are kept in a list as well as the Dictionary and walked in place, rather than enumerating the Dictionary (which copied it on each check)
+- expired sessions are disposed one per cycle. Disposing one takes ~0.4 ms on a usermode runtime, so when many expired together (50 cost ~20 ms) the cycle overran. After disposing one, the next cycle checks again rather than waiting for the next one-second check
+- libTest: SessionManager_TestSuite (one expired session disposed per cycle, sessions within their max life kept, DisposeSession and DisposeAllSessions)
+- collections (LinkedList, Stack, Queue, Dictionary, OrderedDictionary) and JsonDeserializer only build their OnChanged / OnDisposed event when a handler is registered. Every add or remove used to __NEW and dispose an event object that nothing received, so a Stack push cost three allocations instead of one; loading JSON registers every deserializer node in such a Stack. New `EventEmitter.HasListeners`
+
 ## v0.10.1-beta
 
 - fixed a chunked request failing with RESPONSE_NOT_FOUND when the client's Request-Id equalled a Response-Id. Chunked requests shared the session store with pending and chunked responses, so the response could overwrite the request's chunks and then be disposed as if it were them. Chunked requests are now stored under 'req:' + Request-Id

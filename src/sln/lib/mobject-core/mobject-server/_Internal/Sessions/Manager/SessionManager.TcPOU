@@ -10,6 +10,21 @@ VAR
 	sessionIdGenerator : I_SessionIdGenerator;
 	currentStorageId : UDINT;
 	sessionMaxLife : TIME;
+	// CyclicCall runs every PLC cycle, but a session's max life is seconds (RpcServer's
+	// INACTIVE_SESSION_MAX_AGE, 10 s by default): checking for expired ones once a second is
+	// enough, and saves enumerating every session on every cycle.
+	lastExpiryCheck : SystemTimestamp;
+	// The same sessions as activeSessions, in a list walked node by node: enumerating the
+	// Dictionary copies it into a new list each time, about 7 + 3 x sessions allocations.
+	// Kept in step by CreateSession, DisposeSession and DisposeAllSessions.
+	sessionList : LinkedList; // of I_Session
+	// Disposing a session takes ~0.4 ms on a usermode runtime, so 50 expiring together cost
+	// ~20 ms in one cycle. CyclicCall disposes one per cycle; while this is TRUE it checks again
+	// on the next cycle instead of waiting for the next one-second check.
+	expiredSessionPending : BOOL;
+END_VAR
+VAR CONSTANT
+	EXPIRY_CHECK_INTERVAL : TIME := T#1S;
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -23,25 +38,20 @@ END_VAR
 VAR_INPUT
 END_VAR
 VAR
-	enumerator : I_ForwardEnumerator;
+	position : I_LinkedListNode;
+	nextPosition : I_LinkedListNode;
 	session : I_Session;
-	expiredSessions : Stack;
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[enumerator := activeSessions.GetEnumerator();
+        <ST><![CDATA[position := sessionList.First;
 
-WHILE enumerator.MoveNext() DO
-	IF enumerator.TryGet(session) THEN
-		IF session.LastAccessedTimestamp.IsDurationElapsed(sessionMaxLife) THEN
-			expiredSessions.Push(session);
-		END_IF
+WHILE position <> 0 DO
+	// read before DisposeSession removes this session's node from the list
+	nextPosition := position.Next;
+	IF position.TryGet(session) AND_THEN session.LastAccessedTimestamp.IsDurationElapsed(sessionMaxLife) THEN
+		DisposeSession(session.Id);
 	END_IF
-END_WHILE
-
-enumerator.Dispose();
-
-WHILE expiredSessions.TryPop(session) DO
-	DisposeSession(session.Id);
+	position := nextPosition;
 END_WHILE]]></ST>
       </Implementation>
     </Method>
@@ -65,6 +75,7 @@ END_VAR]]></Declaration>
       <Implementation>
         <ST><![CDATA[session := CreateNewSession();
 activeSessions.AddOrUpdate(session.Id, session);
+sessionList.AddLast(session);
 CreateSession := session.Id;]]></ST>
       </Implementation>
     </Method>
@@ -73,7 +84,12 @@ CreateSession := session.Id;]]></ST>
 VAR_INPUT
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[CheckForExpiredSessions();]]></ST>
+        <ST><![CDATA[IF NOT expiredSessionPending AND_THEN NOT lastExpiryCheck.IsDurationElapsed(EXPIRY_CHECK_INTERVAL) THEN
+	RETURN;
+END_IF
+
+lastExpiryCheck.SetNow();
+expiredSessionPending := TryDisposeOneExpiredSession();]]></ST>
       </Implementation>
     </Method>
     <Method Name="DisposeAllSessions" Id="{4fb5f618-5c09-4476-95e3-facf2f8ddd17}">
@@ -81,19 +97,20 @@ END_VAR]]></Declaration>
 VAR_INPUT
 END_VAR
 VAR
-	enumerator : I_ForwardEnumerator;
+	position : I_LinkedListNode;
 	session : I_Session;
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[enumerator := activeSessions.GetEnumerator();
+        <ST><![CDATA[position := sessionList.First;
 
-WHILE enumerator.MoveNext() DO
-	if enumerator.TryGet(session) then
+WHILE position <> 0 DO
+	IF position.TryGet(session) THEN
 		session.Dispose();
 	END_IF
+	position := position.Next;
 END_WHILE
 
-enumerator.Dispose();
+sessionList.Clear();
 activeSessions.Clear();]]></ST>
       </Implementation>
     </Method>
@@ -110,8 +127,30 @@ END_VAR]]></Declaration>
 	RETURN;
 END_IF
 
+sessionList.Remove(session);
 session.Dispose();
 activeSessions.Remove(Id);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TryDisposeOneExpiredSession" Id="{9ad129cd-2ce6-42f1-8c9a-d54006dc715c}">
+      <Declaration><![CDATA[// Disposes the first expired session found, if any. TRUE if one was disposed, as more may
+// be waiting.
+METHOD PROTECTED TryDisposeOneExpiredSession : BOOL
+VAR
+	position : I_LinkedListNode;
+	session : I_Session;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[position := sessionList.First;
+
+WHILE position <> 0 DO
+	IF position.TryGet(session) AND_THEN session.LastAccessedTimestamp.IsDurationElapsed(sessionMaxLife) THEN
+		DisposeSession(session.Id);
+		TryDisposeOneExpiredSession := TRUE;
+		RETURN;
+	END_IF
+	position := position.Next;
+END_WHILE]]></ST>
       </Implementation>
     </Method>
     <Method Name="DisposeSessionDataById" Id="{826e50ce-2826-46e3-83b5-6a41d927b9df}">

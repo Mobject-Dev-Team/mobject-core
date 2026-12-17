@@ -209,7 +209,12 @@ VAR
 	dictionaryChangedEvent : KeyValueCollectionChangedEvent(Target := THIS^);
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[eventEmitter.Emit('OnChanged', dictionaryChangedEvent);]]></ST>
+        <ST><![CDATA[// No handlers: nothing to emit.
+IF NOT eventEmitter.HasListeners THEN
+	RETURN;
+END_IF
+
+eventEmitter.Emit('OnChanged', dictionaryChangedEvent);]]></ST>
       </Implementation>
     </Method>
     <Method Name="EmitDisposedEvent" Id="{6bb0754d-ede2-09e4-32b0-3953fdf92cee}" FolderPath="Private\">
@@ -218,7 +223,12 @@ VAR
 	dictionaryDisposedEvent : KeyValueCollectionDisposedEvent(Target := THIS^);
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[eventEmitter.Emit('OnDisposed', dictionaryDisposedEvent);]]></ST>
+        <ST><![CDATA[// No handlers: nothing to emit.
+IF NOT eventEmitter.HasListeners THEN
+	RETURN;
+END_IF
+
+eventEmitter.Emit('OnDisposed', dictionaryDisposedEvent);]]></ST>
       </Implementation>
     </Method>
     <Method Name="FB_exit" Id="{bce606e7-00a7-0e8f-0878-40e0854eecf4}" FolderPath="Destructor\">

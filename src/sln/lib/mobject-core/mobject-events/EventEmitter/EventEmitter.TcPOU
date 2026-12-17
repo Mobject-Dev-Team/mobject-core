@@ -124,6 +124,19 @@ currentEventHandlerItem.next := EventHandlerItem;
 EventHandlerItem.previous := currentEventHandlerItem;]]></ST>
       </Implementation>
     </Method>
+    <Property Name="HasListeners" Id="{0d371729-632a-4cf1-8764-ba935a27c3b0}">
+      <Declaration><![CDATA[// TRUE when at least one handler is registered, for any event. An emitter can test it
+// before building an event object that no one would receive.
+PROPERTY PUBLIC HasListeners : BOOL]]></Declaration>
+      <Get Name="Get" Id="{9ffc6b4f-13c3-4661-a197-60e8622881ab}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[HasListeners := firstEventHandlerItem <> 0;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
     <Method Name="OffEvent" Id="{778712cf-c700-4d8a-a47d-fc638129eebc}">
       <Declaration><![CDATA[METHOD PUBLIC OffEvent
 VAR_INPUT
