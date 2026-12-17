@@ -75,7 +75,12 @@ VAR
 	pJsonDeserializerChangedEvent : POINTER TO JsonDeserializerChangedEvent;
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[pJsonDeserializerChangedEvent := __NEW(JsonDeserializerChangedEvent(Target := THIS^));
+        <ST><![CDATA[// No handlers: skip building an event that no one would receive (each one is a __NEW).
+IF NOT eventEmitter.HasListeners THEN
+	RETURN;
+END_IF
+
+pJsonDeserializerChangedEvent := __NEW(JsonDeserializerChangedEvent(Target := THIS^));
 eventEmitter.Emit('OnChanged', pJsonDeserializerChangedEvent^);
 pJsonDeserializerChangedEvent^.Dispose();]]></ST>
       </Implementation>
@@ -86,7 +91,12 @@ VAR
 	pJsonDeserializerDisposedEvent : POINTER TO JsonDeserializerDisposedEvent;
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[pJsonDeserializerDisposedEvent := __NEW(JsonDeserializerDisposedEvent(Target := THIS^));
+        <ST><![CDATA[// No handlers: skip building an event that no one would receive (each one is a __NEW).
+IF NOT eventEmitter.HasListeners THEN
+	RETURN;
+END_IF
+
+pJsonDeserializerDisposedEvent := __NEW(JsonDeserializerDisposedEvent(Target := THIS^));
 eventEmitter.Emit('OnDisposed', pJsonDeserializerDisposedEvent^);
 pJsonDeserializerDisposedEvent^.Dispose();]]></ST>
       </Implementation>

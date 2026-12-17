@@ -105,7 +105,12 @@ VAR
 	pDictionaryChangedEvent : POINTER TO KeyValueCollectionChangedEvent;
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[pDictionaryChangedEvent := __NEW(KeyValueCollectionChangedEvent(Target := THIS^));
+        <ST><![CDATA[// No handlers: skip building an event that no one would receive (each one is a __NEW).
+IF NOT eventEmitter.HasListeners THEN
+	RETURN;
+END_IF
+
+pDictionaryChangedEvent := __NEW(KeyValueCollectionChangedEvent(Target := THIS^));
 eventEmitter.Emit('OnChanged', pDictionaryChangedEvent^);
 pDictionaryChangedEvent^.Dispose();]]></ST>
       </Implementation>
@@ -116,7 +121,12 @@ VAR
 	pDictionaryDisposedEvent : POINTER TO KeyValueCollectionDisposedEvent;
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[pDictionaryDisposedEvent := __NEW(KeyValueCollectionDisposedEvent(Target := THIS^));
+        <ST><![CDATA[// No handlers: skip building an event that no one would receive (each one is a __NEW).
+IF NOT eventEmitter.HasListeners THEN
+	RETURN;
+END_IF
+
+pDictionaryDisposedEvent := __NEW(KeyValueCollectionDisposedEvent(Target := THIS^));
 eventEmitter.Emit('OnDisposed', pDictionaryDisposedEvent^);
 pDictionaryDisposedEvent^.Dispose();]]></ST>
       </Implementation>
