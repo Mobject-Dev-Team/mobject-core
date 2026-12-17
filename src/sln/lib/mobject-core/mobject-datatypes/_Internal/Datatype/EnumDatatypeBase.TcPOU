@@ -7,7 +7,13 @@
 FUNCTION_BLOCK ABSTRACT EnumDatatypeBase EXTENDS UserDefinedDatatypeBase IMPLEMENTS I_EnumDatatype
 VAR
 	_baseDatatype : I_Datatype;
-	enumerations : OrderedDictionary;
+	// Shared by every instance with the same Identifier; filled by the first one (see AddEnumeration).
+	enumerations : I_EnumerationList;
+	enumerationsResolved : BOOL;
+	fillingEnumerations : BOOL;
+END_VAR
+VAR_STAT
+	sharedEnumerations : EnumerationListRegistry;
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -33,7 +39,18 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[enumerations.AddOrUpdate(Enumeration, Value);]]></ST>
+        <ST><![CDATA[// Derived enums call this for every name from FB_init. Only the first instance of each enum
+// type fills the shared list; later instances (every node Clone) skip it.
+IF NOT enumerationsResolved THEN
+	enumerations := sharedEnumerations.GetOrCreate(Identifier, fillingEnumerations);
+	enumerationsResolved := TRUE;
+END_IF
+
+IF NOT fillingEnumerations OR enumerations = 0 THEN
+	RETURN;
+END_IF
+
+enumerations.Add(Enumeration, Value);]]></ST>
       </Implementation>
     </Method>
     <Property Name="BaseDatatype" Id="{e1b1583d-4cac-0913-138e-f00b2fa46383}">
@@ -128,7 +145,12 @@ END_VAR]]></Declaration>
         <ST><![CDATA[Serializer.AddKey('enumerations');
 Serializer.StartArray();
 
-enumerator := enumerations.GetKeyValueEnumerator();
+IF enumerations = 0 THEN
+	Serializer.EndArray();
+	RETURN;
+END_IF
+
+enumerator := enumerations.GetEnumerator();
 
 WHILE enumerator.MoveNext() DO
 	Serializer.AddString(enumerator.Key);
@@ -146,23 +168,17 @@ VAR_INPUT
 END_VAR
 VAR
 	returnKey : T_MAXSTRING;
-	enumerator : I_KeyValueForwardEnumerator;
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[enumerator := enumerations.GetKeyValueEnumerator();
+        <ST><![CDATA[// looked up in place: enumerating the names copied the whole list on every call, and a
+// status reply serializes every enum parameter of every node.
 returnKey := 'UNDEFINED';
 
-WHILE (enumerator.MoveNext()) DO
-	
-	IF IsEnumeratorValueEqual(enumerator) THEN
-		returnKey := enumerator.key;
-		EXIT;
-	END_IF
+IF enumerations <> 0 AND_THEN NOT enumerations.TryGetNameOf(Address, Size, returnKey) THEN
+	returnKey := 'UNDEFINED';
+END_IF
 
-END_WHILE
-
-Serializer.AddString(returnKey);
-enumerator.Dispose();]]></ST>
+Serializer.AddString(returnKey);]]></ST>
       </Implementation>
     </Method>
     <Method Name="TryDeserializeFrom" Id="{ca143265-8c9a-0b61-30ed-8427daa4ec1d}">
@@ -180,7 +196,7 @@ END_VAR]]></Declaration>
 	RETURN;
 END_IF
 
-IF NOT enumerations.TryGetValueTo(key, Address, Size) THEN
+IF enumerations = 0 OR_ELSE NOT enumerations.TryGetValueTo(key, Address, Size) THEN
 	error := CreateEnumError(key);
 	Feedback.LogError(error);
 	RETURN;

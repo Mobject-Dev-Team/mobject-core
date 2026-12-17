@@ -1,0 +1,55 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="EnumerationList" Id="{8ea8ed36-186d-4a59-8bae-d9542ee808b6}" SpecialFunc="None">
+    <Declaration><![CDATA[{attribute 'linkalways'} 
+{attribute 'no_explicit_call' := 'This FB is a CLASS and must be accessed using methods or properties'}
+{attribute 'enable_dynamic_creation'}
+FUNCTION_BLOCK EnumerationList EXTENDS Disposable IMPLEMENTS I_EnumerationList
+VAR
+	names : OrderedDictionary; // name -> value, in the order added
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Add" Id="{20e0678f-4c9d-4438-b9c5-a1babdb700de}">
+      <Declaration><![CDATA[METHOD PUBLIC Add
+VAR_INPUT
+	Name : T_MAXSTRING;
+	Value : ANY;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[names.AddOrUpdate(Name, Value);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="GetEnumerator" Id="{7c1a20cd-34e1-4170-ad31-c55f9fc21362}">
+      <Declaration><![CDATA[METHOD PUBLIC GetEnumerator : I_KeyValueForwardEnumerator]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[GetEnumerator := names.GetKeyValueEnumerator();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TryGetNameOf" Id="{800b63ac-7e95-4bb8-91b1-87026447b74a}">
+      <Declaration><![CDATA[// the name whose value equals the SourceSize bytes at SourceAddress
+METHOD PUBLIC TryGetNameOf : BOOL
+VAR_INPUT
+	SourceAddress : PVOID;
+	SourceSize : UDINT;
+	Name : REFERENCE TO T_MAXSTRING;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TryGetNameOf := names.TryGetKeyOfValueAt(SourceAddress, SourceSize, Name);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TryGetValueTo" Id="{b88cc878-fe36-4462-b305-f970f8a27200}">
+      <Declaration><![CDATA[METHOD PUBLIC TryGetValueTo : BOOL
+VAR_INPUT
+	Name : T_MAXSTRING;
+	DestinationAddress : PVOID;
+	DestinationSize : UDINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TryGetValueTo := names.TryGetValueTo(Name, DestinationAddress, DestinationSize);]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

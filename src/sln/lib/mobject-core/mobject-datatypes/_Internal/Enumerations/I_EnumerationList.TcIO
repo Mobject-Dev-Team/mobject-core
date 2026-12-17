@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <Itf Name="I_EnumerationList" Id="{d3e5d35e-499e-42fb-a728-f80cf623a91d}">
+    <Declaration><![CDATA[// The names and values of one enum type, shared by every instance of its datatype.
+INTERFACE I_EnumerationList EXTENDS I_Disposable]]></Declaration>
+    <Method Name="Add" Id="{1f8fec81-414a-47cc-aa25-d16864fdd0bf}">
+      <Declaration><![CDATA[METHOD PUBLIC Add
+VAR_INPUT
+	Name : T_MAXSTRING;
+	Value : ANY;
+END_VAR]]></Declaration>
+    </Method>
+    <Method Name="GetEnumerator" Id="{b424c1e5-cb24-4cc6-9311-69cd06ad5e1d}">
+      <Declaration><![CDATA[METHOD PUBLIC GetEnumerator : I_KeyValueForwardEnumerator]]></Declaration>
+    </Method>
+    <Method Name="TryGetNameOf" Id="{d7b70b9a-b5cd-42e4-a10c-3673882a2fb0}">
+      <Declaration><![CDATA[// the name whose value equals the SourceSize bytes at SourceAddress
+METHOD PUBLIC TryGetNameOf : BOOL
+VAR_INPUT
+	SourceAddress : PVOID;
+	SourceSize : UDINT;
+	Name : REFERENCE TO T_MAXSTRING;
+END_VAR]]></Declaration>
+    </Method>
+    <Method Name="TryGetValueTo" Id="{e389f3ca-8f45-4f81-85c3-0f345fcd30f1}">
+      <Declaration><![CDATA[METHOD PUBLIC TryGetValueTo : BOOL
+VAR_INPUT
+	Name : T_MAXSTRING;
+	DestinationAddress : PVOID;
+	DestinationSize : UDINT;
+END_VAR]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>
