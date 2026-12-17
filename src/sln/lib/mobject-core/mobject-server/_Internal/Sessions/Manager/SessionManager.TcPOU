@@ -18,6 +18,10 @@ VAR
 	// Dictionary copies it into a new list each time, about 7 + 3 x sessions allocations.
 	// Kept in step by CreateSession, DisposeSession and DisposeAllSessions.
 	sessionList : LinkedList; // of I_Session
+	// Disposing a session takes ~0.4 ms on a usermode runtime, so 50 expiring together cost
+	// ~20 ms in one cycle. CyclicCall disposes one per cycle; while this is TRUE it checks again
+	// on the next cycle instead of waiting for the next one-second check.
+	expiredSessionPending : BOOL;
 END_VAR
 VAR CONSTANT
 	EXPIRY_CHECK_INTERVAL : TIME := T#1S;
@@ -80,12 +84,12 @@ CreateSession := session.Id;]]></ST>
 VAR_INPUT
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[IF NOT lastExpiryCheck.IsDurationElapsed(EXPIRY_CHECK_INTERVAL) THEN
+        <ST><![CDATA[IF NOT expiredSessionPending AND_THEN NOT lastExpiryCheck.IsDurationElapsed(EXPIRY_CHECK_INTERVAL) THEN
 	RETURN;
 END_IF
 
 lastExpiryCheck.SetNow();
-CheckForExpiredSessions();]]></ST>
+expiredSessionPending := TryDisposeOneExpiredSession();]]></ST>
       </Implementation>
     </Method>
     <Method Name="DisposeAllSessions" Id="{4fb5f618-5c09-4476-95e3-facf2f8ddd17}">
@@ -126,6 +130,27 @@ END_IF
 sessionList.Remove(session);
 session.Dispose();
 activeSessions.Remove(Id);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TryDisposeOneExpiredSession" Id="{9ad129cd-2ce6-42f1-8c9a-d54006dc715c}">
+      <Declaration><![CDATA[// Disposes the first expired session found, if any. TRUE if one was disposed, as more may
+// be waiting.
+METHOD PROTECTED TryDisposeOneExpiredSession : BOOL
+VAR
+	position : I_LinkedListNode;
+	session : I_Session;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[position := sessionList.First;
+
+WHILE position <> 0 DO
+	IF position.TryGet(session) AND_THEN session.LastAccessedTimestamp.IsDurationElapsed(sessionMaxLife) THEN
+		DisposeSession(session.Id);
+		TryDisposeOneExpiredSession := TRUE;
+		RETURN;
+	END_IF
+	position := position.Next;
+END_WHILE]]></ST>
       </Implementation>
     </Method>
     <Method Name="DisposeSessionDataById" Id="{826e50ce-2826-46e3-83b5-6a41d927b9df}">

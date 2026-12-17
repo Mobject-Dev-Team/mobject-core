@@ -376,6 +376,9 @@
     <Compile Include="mobject-server\_Internal\ChunkedRequestData_TestSuite.TcPOU">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="mobject-server\_Internal\SessionManager_TestSuite.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="PlcTask.TcTTO">
       <SubType>Code</SubType>
     </Compile>

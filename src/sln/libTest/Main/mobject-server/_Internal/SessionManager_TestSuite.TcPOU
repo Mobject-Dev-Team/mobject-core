@@ -1,0 +1,180 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.13">
+  <POU Name="SessionManager_TestSuite" Id="{446e2749-7642-426f-9bd5-8bbb10cce450}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK SessionManager_TestSuite EXTENDS TcUnit.FB_TestSuite
+VAR
+	idGenerator : SequentialSessionIdGenerator;
+	// FB_init starts each manager's one-second expiry check timer at PLC start, so the
+	// expiry tests run over several cycles.
+	expiringManager : SessionManager(idGenerator, T#0S);
+	keptManager : SessionManager(idGenerator, T#1H);
+	disposeManager : SessionManager(idGenerator, T#1H);
+
+	expiringStarted : BOOL;
+	expiringDone : BOOL;
+	expiringTestStart : SystemTimestamp;
+	previousExpiringCount : DINT;
+	firstDisposalSeen : BOOL;
+	cyclesAfterFirstDisposal : DINT;
+	moreThanOnePerCycle : BOOL;
+
+	keptStarted : BOOL;
+	keptDone : BOOL;
+	keptTestStart : SystemTimestamp;
+	keptId1 : T_MAXSTRING;
+	keptId2 : T_MAXSTRING;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[TestExpiredSessionsDisposedOnePerCycle();
+TestUnexpiredSessionsKept();
+TestDisposeSessionKeepsOthers();]]></ST>
+    </Implementation>
+    <Method Name="TestExpiredSessionsDisposedOnePerCycle" Id="{7020e6a4-f7a5-4fb4-8cd6-231ee7b9b4a2}">
+      <Declaration><![CDATA[METHOD PUBLIC TestExpiredSessionsDisposedOnePerCycle
+VAR
+	currentCount : DINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('TestExpiredSessionsDisposedOnePerCycle');
+
+IF expiringDone THEN
+	RETURN;
+END_IF
+
+// cycle 1: three sessions which expire at once (max life 0)
+IF NOT expiringStarted THEN
+	expiringStarted := TRUE;
+	expiringTestStart.SetNow();
+	expiringManager.CreateSession();
+	expiringManager.CreateSession();
+	expiringManager.CreateSession();
+	previousExpiringCount := expiringManager.SessionCount;
+	RETURN;
+END_IF
+
+expiringManager.CyclicCall();
+currentCount := expiringManager.SessionCount;
+
+IF previousExpiringCount - currentCount > 1 THEN
+	moreThanOnePerCycle := TRUE;
+END_IF
+
+IF firstDisposalSeen THEN
+	cyclesAfterFirstDisposal := cyclesAfterFirstDisposal + 1;
+ELSIF currentCount < previousExpiringCount THEN
+	firstDisposalSeen := TRUE;
+END_IF
+
+previousExpiringCount := currentCount;
+
+IF currentCount > 0 AND NOT expiringTestStart.IsDurationElapsed(T#5S) THEN
+	RETURN;
+END_IF
+
+AssertEquals_DINT(
+	Expected := 0,
+	Actual := currentCount,
+	Message := 'Expired sessions were not all disposed within 5 s'
+);
+
+AssertFalse(
+	Condition := moreThanOnePerCycle,
+	Message := 'More than one expired session was disposed in a single cycle'
+);
+
+// one disposed per cycle, and the rest on the next cycles rather than a second later
+AssertEquals_DINT(
+	Expected := 2,
+	Actual := cyclesAfterFirstDisposal,
+	Message := 'The remaining expired sessions were not disposed on the following cycles'
+);
+
+expiringDone := TRUE;
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TestUnexpiredSessionsKept" Id="{e28c8232-2076-45cd-94a8-a441a46ae39d}">
+      <Declaration><![CDATA[METHOD PUBLIC TestUnexpiredSessionsKept]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('TestUnexpiredSessionsKept');
+
+IF keptDone THEN
+	RETURN;
+END_IF
+
+IF NOT keptStarted THEN
+	keptStarted := TRUE;
+	keptTestStart.SetNow();
+	keptId1 := keptManager.CreateSession();
+	keptId2 := keptManager.CreateSession();
+	RETURN;
+END_IF
+
+keptManager.CyclicCall();
+
+// long enough for at least one expiry check to have run
+IF NOT keptTestStart.IsDurationElapsed(T#1500MS) THEN
+	RETURN;
+END_IF
+
+AssertEquals_DINT(
+	Expected := 2,
+	Actual := keptManager.SessionCount,
+	Message := 'A session within its max life was disposed'
+);
+
+AssertTrue(
+	Condition := keptManager.IsValidSession(keptId1) AND keptManager.IsValidSession(keptId2),
+	Message := 'A session within its max life is no longer valid'
+);
+
+keptDone := TRUE;
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TestDisposeSessionKeepsOthers" Id="{1e8ac3a9-08ad-41ab-86a2-9edb6eac82bd}">
+      <Declaration><![CDATA[METHOD PUBLIC TestDisposeSessionKeepsOthers
+VAR
+	first : T_MAXSTRING;
+	middle : T_MAXSTRING;
+	last : T_MAXSTRING;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('TestDisposeSessionKeepsOthers');
+
+first := disposeManager.CreateSession();
+middle := disposeManager.CreateSession();
+last := disposeManager.CreateSession();
+
+disposeManager.DisposeSession(middle);
+
+AssertEquals_DINT(
+	Expected := 2,
+	Actual := disposeManager.SessionCount,
+	Message := 'DisposeSession did not leave the other two sessions'
+);
+
+AssertTrue(
+	Condition := disposeManager.IsValidSession(first) AND disposeManager.IsValidSession(last) AND NOT disposeManager.IsValidSession(middle),
+	Message := 'DisposeSession disposed the wrong session'
+);
+
+disposeManager.DisposeAllSessions();
+
+AssertEquals_DINT(
+	Expected := 0,
+	Actual := disposeManager.SessionCount,
+	Message := 'DisposeAllSessions left sessions behind'
+);
+
+AssertFalse(
+	Condition := disposeManager.IsValidSession(first),
+	Message := 'A session is still valid after DisposeAllSessions'
+);
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>
