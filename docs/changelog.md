@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.10.3-beta
+
+- LinkedList, Dictionary and OrderedDictionary nodes hold a value of up to 16 bytes (an interface, a pointer, an LREAL) inside the node instead of in a separate __NEW buffer. Most collections hold interfaces, so most adds now cost one allocation instead of two, and most removes one __DELETE instead of two
+- DeserializerGarbageCollector: disposing all deserializers (on Reset or when a document is disposed) no longer searches the remaining stack for each one as it deregisters itself. With n deserializers registered that was n x n comparisons
+- enum datatypes share one list of names per enum type (by Identifier), filled by the first instance, normally a node prototype at start-up. Every instance used to add all its names to its own OrderedDictionary, so cloning a node with a 100-name enum parameter cost ~680 __NEWs. New EnumerationList / EnumerationListRegistry; IsEnumeratorValueEqual is no longer called
+- an enum value is serialized by looking its name up in place (new `OrderedDictionary.TryGetKeyOfValueAt`), instead of enumerating, which copied the whole list each time
+- new optional interface `I_DeserializerArrayElementReader` (`TryGetElementString`), implemented by JSON deserializer nodes: reads a string element of an array in place, without creating a deserializer for it. Query for it with __QUERYINTERFACE
+
 ## v0.10.2-beta
 
 - the RPC server checks for expired sessions once a second instead of on every PLC cycle. The check enumerated every session (several allocations per session) on each cycle, a steady load on a 1 ms task with nothing connected. A session can now outlive its max life by up to a second. The check also no longer allocates: sessions are kept in a list as well as the Dictionary and walked in place, rather than enumerating the Dictionary (which copied it on each check)

@@ -7,6 +7,10 @@
 FUNCTION_BLOCK DeserializerGarbageCollector EXTENDS Disposable Implements I_DeserializerGarbageCollector
 VAR
 	deserializers : Stack;
+	// TRUE while DisposeAll runs. Each disposed deserializer deregisters itself, but DisposeAll has
+	// already popped it, so Deregister would search the whole remaining stack for nothing: with n
+	// registered that is n x n comparisons each time a document is reset.
+	disposingAll : BOOL;
 END_VAR]]></Declaration>
     <Implementation>
       <ST><![CDATA[]]></ST>
@@ -20,7 +24,11 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[deserializers.TryRemoveItem(Deserializer);]]></ST>
+        <ST><![CDATA[IF disposingAll THEN
+	RETURN;
+END_IF
+
+deserializers.TryRemoveItem(Deserializer);]]></ST>
       </Implementation>
     </Method>
     <Method Name="DisposeAll" Id="{377fe7c3-f7ee-0d85-3021-e98d7b263f4a}" FolderPath="Protected\">
@@ -29,9 +37,13 @@ VAR
 	deserializer : I_Deserializer;
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[WHILE deserializers.TryPop(deserializer) DO
+        <ST><![CDATA[disposingAll := TRUE;
+
+WHILE deserializers.TryPop(deserializer) DO
 	deserializer.Dispose();
-END_WHILE]]></ST>
+END_WHILE
+
+disposingAll := FALSE;]]></ST>
       </Implementation>
     </Method>
     <Method Name="Execute" Id="{c237a9c7-3537-0e75-0c0b-5183bf72ce10}">

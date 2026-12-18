@@ -1,0 +1,79 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="EnumerationListRegistry" Id="{9bee2ad7-347c-4f15-9e8d-269294052010}" SpecialFunc="None">
+    <Declaration><![CDATA[{attribute 'linkalways'} 
+{attribute 'no_explicit_call' := 'This FB is a CLASS and must be accessed using methods or properties'}
+{attribute 'enable_dynamic_creation'}
+// One EnumerationList per enum identifier, shared by every instance of that enum datatype.
+// Building the list per instance cost one tree node per name: copying a node with a
+// 100-name enum parameter cost ~680 __NEWs.
+// Lists are filled by the first instance of each type, normally while the PLC starts
+// (node prototypes), and only read after that. Not safe for two tasks creating the first
+// instance of the same enum type at the same time.
+FUNCTION_BLOCK EnumerationListRegistry
+VAR
+	lists : Dictionary; // identifier -> I_EnumerationList
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="FB_exit" Id="{ddd83313-85ca-416b-9539-92ce34b039fd}">
+      <Declaration><![CDATA[METHOD FB_exit : BOOL
+VAR_INPUT
+	bInCopyCode : BOOL; // if TRUE, the exit method is called for exiting an instance that is copied afterwards (online change).
+END_VAR
+VAR
+	enumerator : I_ForwardEnumerator;
+	list : I_EnumerationList;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bInCopyCode THEN
+	RETURN;
+END_IF
+
+enumerator := lists.GetEnumerator();
+
+WHILE enumerator.MoveNext() DO
+	IF enumerator.TryGet(list) THEN
+		list.Dispose();
+	END_IF
+END_WHILE
+
+enumerator.Dispose();
+lists.Clear();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="GetOrCreate" Id="{3f8f6f39-c4f0-469f-a048-622a7ad6fa53}">
+      <Declaration><![CDATA[// IsNew is TRUE when the list was created by this call, and the caller should fill it.
+METHOD PUBLIC GetOrCreate : I_EnumerationList
+VAR_INPUT
+	Identifier : T_MAXSTRING;
+	IsNew : REFERENCE TO BOOL;
+END_VAR
+VAR
+	list : I_EnumerationList;
+	pList : POINTER TO EnumerationList;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IsNew := FALSE;
+
+IF lists.TryGetValue(Identifier, list) THEN
+	GetOrCreate := list;
+	RETURN;
+END_IF
+
+pList := __NEW(EnumerationList);
+
+IF pList = 0 THEN
+	RETURN;
+END_IF
+
+list := pList^;
+lists.AddOrUpdate(Identifier, list);
+IsNew := TRUE;
+GetOrCreate := list;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

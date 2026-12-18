@@ -4,7 +4,7 @@
     <Declaration><![CDATA[{attribute 'linkalways'} 
 {attribute 'no_explicit_call' := 'This FB is a CLASS and must be accessed using methods or properties'}
 {attribute 'enable_dynamic_creation'}
-FUNCTION_BLOCK JsonDeserializerNode EXTENDS Disposable IMPLEMENTS I_Deserializer
+FUNCTION_BLOCK JsonDeserializerNode EXTENDS Disposable IMPLEMENTS I_Deserializer, I_DeserializerArrayElementReader
 VAR	
 	parent : I_JsonDeserializer;
 	jsonParser : REFERENCE TO JsonDomParser;
@@ -442,6 +442,43 @@ END_IF
 
 Destination := value;
 TryGetDword := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TryGetElementString" Id="{a656d888-af45-4bba-8b34-b82b7508f17c}">
+      <Declaration><![CDATA[// Reads a string element of this array straight from the document, without creating a
+// deserializer for the element (each one is a __NEW plus a garbage collector entry).
+METHOD PUBLIC TryGetElementString : BOOL
+VAR_INPUT
+	Index : UDINT;
+	Destination : REFERENCE TO T_MAXSTRING;
+	Feedback : I_DeserializerFeedback;
+END_VAR
+VAR
+	element : SJsonValue;
+	error : I_Error;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT jsonParser.IsArray(root) THEN
+	error := errorFactory.CreateIncorrectTypeError('ARRAY');
+	Feedback.LogError(error);
+	RETURN;
+END_IF
+
+element := jsonParser.GetArrayValueByIdx(root, Index);
+
+IF element = 0 THEN
+	error := errorFactory.CreateInvalidArrayIndexError(Index);
+	Feedback.LogError(error);
+	RETURN;
+END_IF
+
+IF NOT TryReadString(element, Destination) THEN
+	error := errorFactory.CreateIncorrectTypeError('STRING');
+	Feedback.LogError(error);
+	RETURN;
+END_IF
+
+TryGetElementString := TRUE;]]></ST>
       </Implementation>
     </Method>
     <Method Name="TryGetElementByIndex" Id="{09accec9-5bd5-0f45-2ad0-3b967ee58dde}">

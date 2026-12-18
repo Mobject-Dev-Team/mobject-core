@@ -19,7 +19,7 @@
     <Company>mobject</Company>
     <Released>false</Released>
     <Title>mobject-core</Title>
-    <ProjectVersion>0.10.2</ProjectVersion>
+    <ProjectVersion>0.10.3</ProjectVersion>
     <DefaultNamespace>mobject-core</DefaultNamespace>
     <Author>mobject dev team</Author>
     <Placeholder>mobject-core</Placeholder>
@@ -102,6 +102,7 @@
     <Folder Include="mobject-datatypes\Primitive" />
     <Folder Include="mobject-datatypes\Primitive\Interfaces" />
     <Folder Include="mobject-datatypes\_Internal" />
+    <Folder Include="mobject-datatypes\_Internal\Enumerations" />
     <Folder Include="mobject-datatypes\_Internal\Datatype" />
     <Folder Include="mobject-datatypes\_Internal\Datatype\Interface" />
     <Folder Include="mobject-datatypes\_Internal\Errors" />
@@ -1804,6 +1805,15 @@
     <Compile Include="mobject-datatypes\_Internal\Datatype\EnumDatatypeBase.TcPOU">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="mobject-datatypes\_Internal\Enumerations\EnumerationList.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="mobject-datatypes\_Internal\Enumerations\EnumerationListRegistry.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="mobject-datatypes\_Internal\Enumerations\I_EnumerationList.TcIO">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="mobject-datatypes\_Internal\Datatype\InterfaceDatatypeBase.TcPOU">
       <SubType>Code</SubType>
     </Compile>
@@ -1916,6 +1926,9 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="mobject-deserialization\Interfaces\I_Deserializer.TcIO">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="mobject-deserialization\Interfaces\I_DeserializerArrayElementReader.TcIO">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="mobject-deserialization\Interfaces\I_DeserializerArrayForwardEnumerator.TcIO">

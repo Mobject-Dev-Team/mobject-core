@@ -667,6 +667,36 @@ END_VAR]]></Declaration>
         <ST><![CDATA[TryGetValue := TryGetValueTo(Key, Destination.pValue, DINT_TO_UDINT(Destination.diSize));]]></ST>
       </Implementation>
     </Method>
+    <Method Name="TryGetKeyOfValueAt" Id="{5f751048-db8f-4295-ba7e-74490ddb3c8f}">
+      <Declaration><![CDATA[// Walks the entries in order, without allocating, for the first whose value equals the
+// SourceSize bytes at SourceAddress.
+METHOD PUBLIC TryGetKeyOfValueAt : BOOL
+VAR_INPUT
+	SourceAddress : PVOID;
+	SourceSize : UDINT;
+	Key : REFERENCE TO T_MAXSTRING;
+END_VAR
+VAR
+	currentNode : I_OrderedDictionaryTreeNode;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF SourceAddress = 0 THEN
+	RETURN;
+END_IF
+
+currentNode := head;
+
+WHILE currentNode <> 0 DO
+	IF currentNode.NodeBufferSize = SourceSize
+		AND_THEN MEMCMP(currentNode.NodeBufferPointer, SourceAddress, SourceSize) = 0 THEN
+		Key := currentNode.Key;
+		TryGetKeyOfValueAt := TRUE;
+		RETURN;
+	END_IF
+	currentNode := currentNode.Next;
+END_WHILE]]></ST>
+      </Implementation>
+    </Method>
     <Method Name="TryGetValueTo" Id="{a3b640f7-2cb1-0f00-0f62-d49527de7c59}">
       <Declaration><![CDATA[METHOD PUBLIC TryGetValueTo : BOOL
 VAR_INPUT

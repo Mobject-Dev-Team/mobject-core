@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <Itf Name="I_DeserializerArrayElementReader" Id="{fb751c29-74d9-4e73-bc01-ee124306e07a}">
+    <Declaration><![CDATA[// Optional: a deserializer that can read array elements in place. Query for it with
+// __QUERYINTERFACE and fall back to GetElementByIndex when it is not there.
+INTERFACE I_DeserializerArrayElementReader EXTENDS __System.IQueryInterface]]></Declaration>
+    <Method Name="TryGetElementString" Id="{be509ca3-c7e5-44e4-a782-40cb56ed09a4}">
+      <Declaration><![CDATA[// Reads a string element of this array straight from the document, without creating a
+// deserializer for the element (each one is a __NEW plus a garbage collector entry).
+METHOD PUBLIC TryGetElementString : BOOL
+VAR_INPUT
+	Index : UDINT;
+	Destination : REFERENCE TO T_MAXSTRING;
+	Feedback : I_DeserializerFeedback;
+END_VAR]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

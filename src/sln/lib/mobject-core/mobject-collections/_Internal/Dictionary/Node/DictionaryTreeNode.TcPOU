@@ -9,6 +9,11 @@ VAR
 	_key : T_MAXSTRING;
 	pBuffer : POINTER TO BYTE;
 	bufferSize : UDINT;
+	// A value of up to 16 bytes (an interface, a pointer, an LREAL) is held here rather than in a
+	// __NEW buffer: most collections hold interfaces, and each __NEW / __DELETE pair costs ~25 us
+	// on a usermode runtime. BufferAddress() gives whichever is in use.
+	inlineBuffer : ARRAY[0..15] OF BYTE;
+	bufferInline : BOOL;
     _height : DINT;
     _left : I_DictionaryTreeNode;
     _right : I_DictionaryTreeNode;
@@ -20,6 +25,16 @@ END_VAR
     <Folder Name="Constructor" Id="{0f890dd3-beaf-007b-0699-78b1ea3f6ba9}" />
     <Folder Name="Destructor" Id="{fd7f6b61-274d-0c38-03cb-112a20bea0ef}" />
     <Folder Name="Private" Id="{9e8fa089-e3cf-0b45-2628-c6e744d7beeb}" />
+    <Method Name="BufferAddress" Id="{923322e4-0c3f-449b-9b4b-737f6617a0e2}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE BufferAddress : POINTER TO BYTE]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bufferInline THEN
+	BufferAddress := ADR(inlineBuffer);
+ELSE
+	BufferAddress := pBuffer;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
     <Method Name="CopyBufferToDestination" Id="{c38d820e-319f-02cb-2abb-e2d6a9beb266}" FolderPath="Private\">
       <Declaration><![CDATA[METHOD PRIVATE CopyBufferToDestination
 VAR_INPUT
@@ -27,7 +42,7 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[MEMCPY(DestinationAddress, pBuffer, bufferSize);]]></ST>
+        <ST><![CDATA[MEMCPY(DestinationAddress, BufferAddress(), bufferSize);]]></ST>
       </Implementation>
     </Method>
     <Method Name="CopySourceToBuffer" Id="{91cf1b29-0557-0488-1ee8-d6eda2f40862}" FolderPath="Private\">
@@ -37,7 +52,7 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[MEMCPY(pBuffer, SourceAddress, bufferSize);]]></ST>
+        <ST><![CDATA[MEMCPY(BufferAddress(), SourceAddress, bufferSize);]]></ST>
       </Implementation>
     </Method>
     <Method Name="CreateBuffer" Id="{8790e7f8-b4eb-01d6-3738-05211e965826}" FolderPath="Private\">
@@ -48,6 +63,12 @@ END_VAR
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[bufferSize := SizeInBytes;
+
+IF SizeInBytes > 0 AND SizeInBytes <= SIZEOF(inlineBuffer) THEN
+	bufferInline := TRUE;
+	RETURN;
+END_IF
+
 pBuffer := __NEW(BYTE, SizeInBytes);]]></ST>
       </Implementation>
     </Method>
@@ -82,7 +103,13 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[IF pBuffer = 0 THEN
+        <ST><![CDATA[IF bufferInline THEN
+	bufferInline := FALSE;
+	bufferSize := 0;
+	RETURN;
+END_IF
+
+IF pBuffer = 0 THEN
 	RETURN;
 END_IF
 
@@ -96,7 +123,7 @@ VAR_INPUT
 	Symbol : ANY;
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[IF pBuffer = 0 THEN
+        <ST><![CDATA[IF BufferAddress() = 0 THEN
 	RETURN;
 END_IF
 
@@ -104,7 +131,7 @@ IF bufferSize <> DINT_TO_UDINT(symbol.diSize) THEN
 	RETURN;
 END_IF
 
-Equals := MEMCMP(Symbol.pValue, pBuffer, bufferSize) = 0;]]></ST>
+Equals := MEMCMP(Symbol.pValue, BufferAddress(), bufferSize) = 0;]]></ST>
       </Implementation>
     </Method>
     <Method Name="FB_exit" Id="{acb933af-0ccf-0313-3019-626ed07bb00e}" FolderPath="Destructor\">
@@ -190,7 +217,7 @@ END_VAR]]></Declaration>
 END_VAR
 ]]></Declaration>
         <Implementation>
-          <ST><![CDATA[NodeBufferPointer := pBuffer;]]></ST>
+          <ST><![CDATA[NodeBufferPointer := BufferAddress();]]></ST>
         </Implementation>
       </Get>
     </Property>
@@ -215,7 +242,7 @@ END_VAR
       <Implementation>
         <ST><![CDATA[_key := Key;
 
-IF pBuffer <> 0 THEN
+IF BufferAddress() <> 0 THEN
 	DestroyBuffer();
 END_IF
 
@@ -260,7 +287,7 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[IF pBuffer = 0 THEN
+        <ST><![CDATA[IF BufferAddress() = 0 THEN
 	RETURN;
 END_IF
 
