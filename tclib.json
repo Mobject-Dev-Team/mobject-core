@@ -1,0 +1,12 @@
+{
+    "project": "src/sln/lib/mobject-core/mobject-core.plcproj",
+    "solution": "src/sln/mobject-core.sln",
+    "nuspec": "package/mobject-core.nuspec",
+    "output": "out",
+    "packageId": "Mobject.TwinCAT.Lib.Core",
+    "signing": {
+        "thumbprint": "505E1777FB6933E9B32FD5249D613826DD6DDB9E",
+        "timestampServer": "http://timestamp.digicert.com"
+    },
+    "dependencies": {}
+}

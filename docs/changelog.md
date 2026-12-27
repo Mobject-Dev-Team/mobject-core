@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.10.4-beta
+
+- available as a TcPkg package (`Mobject.TwinCAT.Lib.Core`)
+- new constants `TcLibVersion` (MAJOR, MINOR, PATCH, NUMBER, TEXT) holding the library version, so libraries that use this one can check at compile time that they got a compatible version
+
 ## v0.10.3-beta
 
 - LinkedList, Dictionary and OrderedDictionary nodes hold a value of up to 16 bytes (an interface, a pointer, an LREAL) inside the node instead of in a separate __NEW buffer. Most collections hold interfaces, so most adds now cost one allocation instead of two, and most removes one __DELETE instead of two

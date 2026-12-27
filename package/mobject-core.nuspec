@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TcPkg package for the mobject-core library. Publish-TcLib sets the version when it packs. -->
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>Mobject.TwinCAT.Lib.Core</id>
+    <version>0.10.4</version>
+    <title>mobject-core</title>
+    <authors>mobject dev team</authors>
+    <projectUrl>https://github.com/Mobject-Dev-Team/mobject-core</projectUrl>
+    <copyright>Copyright (c) 2024 mobject dev team</copyright>
+    <licenseUrl>https://github.com/Mobject-Dev-Team/mobject-core/blob/main/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <tags>CategoryMobject VariantXAE AllowMultipleVersions InstallationLevel1</tags>
+    <description>The mobject-core TwinCAT 3 PLC library: collections, events, serialization, RPC server and other building blocks for object-oriented PLC code.</description>
+    <releaseNotes>https://github.com/Mobject-Dev-Team/mobject-core/blob/main/docs/changelog.md</releaseNotes>
+    <dependencies />
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+    <file src="library\**" target="tools\library" />
+  </files>
+</package>
